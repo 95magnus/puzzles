@@ -29,14 +29,15 @@ function params(size: number): Params {
 }
 
 /**
- * Area 3–6 is favoured (a single cell is never offered). Long 1×N strips (area ≥ 4) are cut to an eighth of their
- * area's weight: the anchor offers many of them on a wide-open board, and halving alone left a fifth of the
- * rectangles as strips. Integer weights keep the draw exact and deterministic.
+ * Area 4 and up is favoured, so few patches are small: an area 2 is rare and an area 3 uncommon (a single cell is
+ * never offered). Long 1×N strips (area ≥ 4) weigh as little as an area 2: the anchor offers many of them on a
+ * wide-open board, and a boxed-in anchor that can't fit a block would otherwise mostly take one. Integer weights
+ * keep the draw exact and deterministic.
  */
 function weight(w: number, h: number): number {
   const area = w * h;
-  const base = area === 2 ? 8 : area <= 6 ? 16 : 8;
-  return Math.min(w, h) === 1 && area >= 4 ? base / 8 : base;
+  if (Math.min(w, h) === 1 && area >= 4) return 1;
+  return area === 2 ? 1 : area === 3 ? 4 : 16;
 }
 
 /** First uncovered cell scanning rows (`byRow`) or columns, or -1. Either way the cells above and left of it are covered, so it is a top-left corner. */
@@ -116,6 +117,27 @@ function union(a: Rect, b: Rect): Rect | null {
 }
 
 /**
+ * Merges each rectangle of area 2 (the leftovers of boxed-in anchors) into a random neighbour when the union is
+ * a rectangle within `maxArea` and not a long 1-wide strip. Some can't merge and stay.
+ */
+function absorbSmall(rects: Rect[], maxArea: number, rng: Rng): Rect[] {
+  for (const small of shuffle(rng, rects.filter((x) => x.w * x.h === 2))) {
+    const i = rects.indexOf(small);
+    if (i < 0) continue;
+    const merges: [number, Rect][] = [];
+    rects.forEach((other, j) => {
+      const u = j === i ? null : union(small, other);
+      if (u && u.w * u.h <= maxArea && Math.min(u.w, u.h) > 1) merges.push([j, u]);
+    });
+    if (!merges.length) continue;
+    const [j, u] = merges[randInt(rng, merges.length)];
+    rects = rects.filter((_, k) => k !== i && k !== j);
+    rects.push(u);
+  }
+  return rects;
+}
+
+/**
  * Makes the planted partition the only solution: where a second solution differs, move that clue to an
  * untried cell of its rectangle, or once every cell is tried, merge the rectangle with a neighbour.
  * Returns the repaired patches (sorted by cell), or null when it gets stuck.
@@ -186,8 +208,9 @@ export function generatePuzzle(size: number, seed: number): Puzzle {
   const rng = mulberry32(seed);
   const cfg = params(size);
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const rects = partition(size, cfg.maxArea, rng);
-    if (!rects) continue;
+    const drawn = partition(size, cfg.maxArea, rng);
+    if (!drawn) continue;
+    const rects = absorbSmall(drawn, cfg.maxArea, rng);
     const repaired = repair(size, cfg.maxArea, rects.map((x) => placeClue(size, x, rng)).sort(byCell), rng);
     if (!repaired) continue;
     const p = toPuzzle(size, repaired);
