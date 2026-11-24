@@ -55,7 +55,7 @@ Goal: full-coverage Flow puzzle with **exactly one solution**, generated in < 50
 2. **Extract endpoints** → dot pairs; discard interior cells.
 3. **Verify:** `countSolutions(puzzle, 2)` — backtracking with forced-move propagation, dead-cell detection, and connectivity/reachability pruning; stops at 2.
 4. **Retry** with the continuing RNG stream if not unique (deterministic per seed).
-5. **Safety valve:** after 200 failed attempts, raise the target path count by 1 (if still ≤ 9), otherwise lower the minimum path length from 3 to 2, and continue. Generation must always terminate; a test asserts this for all sizes across 1000 seeds.
+5. **Safety valve:** after 200 failed attempts, raise the target path count by 1 (if still ≤ 9) and continue. The minimum path length stays 3, so a pair's two dots are never side by side. Generation must always terminate; a test asserts this for all sizes across 1000 seeds.
 
 Determinism is a hard requirement: same `(size, seed)` → same puzzle on every browser.
 

@@ -95,12 +95,14 @@ function rowMajor(cell: Cell, size: number): number {
   return cell.r * size + cell.c;
 }
 
+/** Shortest allowed path: a pair's two dots are never side by side. */
+const MIN_LEN = 3;
+
 export function generateWithSolution(size: number, rng: Rng): { puzzle: Puzzle; solution: Cell[][] } {
   let target = targetPairs(size);
-  let minLen = 3;
   let fails = 0;
   for (;;) {
-    const paths = fillPaths(size, rng, target, minLen);
+    const paths = fillPaths(size, rng, target, MIN_LEN);
     if (paths) {
       const solution = paths
         .map((p) => (rowMajor(p[0], size) <= rowMajor(p[p.length - 1], size) ? p : [...p].reverse()))
@@ -109,10 +111,9 @@ export function generateWithSolution(size: number, rng: Rng): { puzzle: Puzzle; 
       const puzzle: Puzzle = { size, pairs };
       if (countSolutions(puzzle, 2) === 1) return { puzzle, solution };
     }
-    if (++fails >= FAILS_BEFORE_RELAX) {
+    if (++fails >= FAILS_BEFORE_RELAX && target < MAX_PAIRS) {
       fails = 0;
-      if (target < MAX_PAIRS) target++;
-      else minLen = 2;
+      target++;
     }
   }
 }
