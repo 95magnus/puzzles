@@ -92,9 +92,9 @@ type Violations = {
 
 | Preset | Size | Edge-clue density | Min givens |
 |---|---|---|---|
-| `small` | 6×6 | 0.35 | 6 |
-| `medium` (default, daily) | 8×8 | 0.35 | 8 |
-| `large` | 10×10 | 0.35 | 10 |
+| `small` | 6×6 | 0.35 | 9 |
+| `medium` (default, daily) | 8×8 | 0.35 | 13 |
+| `large` | 10×10 | 0.35 | 18 |
 
 Daily seed: `seedFromString('tango-daily:' + isoDate)`, preset `medium`.
 
