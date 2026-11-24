@@ -256,7 +256,7 @@ test('Sums preview targets are a check or the goal minus the marked digits', () 
     expect([0, 1, 2, 3].some(r => kept(r, i))).toBe(true);
   }
   const targets = sumsPreviewTargets();
-  expect(targets).toEqual(['✓', '1', '2', '✓', '✓', '7', '11', '2']);
+  expect(targets).toEqual(['✓', '1', '2', '15', '✓', '7', '9', '2']);
   expect(digits).toHaveLength(4);
   expect(targets.filter(t => t === '✓').length).toBeGreaterThanOrEqual(2);
   expect(marked.length).toBeGreaterThan(0);

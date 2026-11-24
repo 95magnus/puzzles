@@ -129,7 +129,8 @@ Returns `(0 | 1)[]` when no unknowns remain; otherwise `null` (stalled or contra
 - `newGame(puzzle)`: every cell open, 3 lives, `playing`, `left` = number of non-solution cells.
 - `strike(s, cell)`: on an open cell, either struck (`left - 1`, win at 0) or locked (`lives - 1`, loss at 0). Returns `'struck' | 'mistake' | 'ignored'` so the board knows what to animate. Ignored on non-open cells and after the game ends.
 - `toggleMark(s, cell)`: open ↔ marked; ignored otherwise and after the game ends.
-- `isLocked(s, cell)`: the cell is `3`, or it is not struck and its row or column has `remaining === 0`. Only wrong digits can be struck, so a finished line holds exactly its solution. Derived from the cells, so it adds nothing to the save. `strike` and `toggleMark` ignore locked cells.
+- `isDone(s, line)`: `remaining === 0` and every digit left in the line is circled (marked `2` or locked `3`), or the board is won. Only wrong digits can be struck, so a finished line holds exactly its solution. Striking the right digits alone doesn't finish a line: the player has to circle the ones that stay.
+- `isLocked(s, cell)`: the cell is `3`, or it is not struck and its row or column is `isDone`. Derived from the cells, so it adds nothing to the save. `strike` and `toggleMark` ignore locked cells.
 - `need(s, line)`: the line's target minus the sum of its digits that are marked (`2`) or locked (`isLocked`). Struck and open digits don't count. It changes when a digit is marked, unmarked or locked, which includes a crossing line finishing, and can go below 0. Striking a digit doesn't change its own lines' numbers.
 - `remaining(s, line)`: sum of the line's digits that are not struck, minus its target. Always ≥ 0; 0 means every wrong digit in the line is struck, so the line is done.
 - `encode(s)`: one char per cell, `0`–`3`. `restore(puzzle, str, lives)`: rejects wrong length, bad characters, a struck solution cell, a locked non-solution cell, lives outside 0–3, or a lock count that doesn't match `3 − lives`. Otherwise returns the game with its status recomputed.
@@ -141,9 +142,9 @@ Returns `(0 | 1)[]` when no unknowns remain; otherwise `null` (stalled or contra
 **Targets.** Each target cell shows one thing. The number is `need(s, line)`: the line's goal minus its kept digits (marked or locked). At the start it equals the goal.
 - Otherwise: the number, in the normal text colour (including `0`).
 - `need < 0`: the number with a minus sign (e.g. `−2`) in red (`#ff5c7a`), with class `is-over`.
-- `remaining(s, line) === 0` (every wrong digit in the line is struck): a green (`#5dcaa5`) check mark in place of the number, with class `is-done`. This takes priority over the number, whatever the marks are.
+- `isDone(s, line)` (every wrong digit in the line is struck and every right one circled): a green (`#5dcaa5`) check mark in place of the number, with class `is-done`. This takes priority over the number.
 
-A line whose marks make its goal shows `0`, not a check, while a wrong digit is still open. Each target has an `aria-label` such as `Row 1: needs 6`, `Row 1: over by 2` or `Column 3: done`.
+A line whose marks make its goal shows `0`, not a check, while a wrong digit is still open; a line whose wrong digits are all struck shows the goal minus its marks until the right digits are all circled. Each target has an `aria-label` such as `Row 1: needs 6`, `Row 1: over by 2` or `Column 3: done`.
 
 The target display is a visual cue only; winning is decided by §2.
 
@@ -169,7 +170,7 @@ Header (shared): `puzzles · Sums`, Daily / Practice tabs, "?".
 2. **Daily (solved):** board stays visible; card "All lines add up", time, "Next daily in hh:mm:ss", primary **Play practice**.
 3. **Daily (out of lives):** card "Out of lives", primary **Try again** (shell's `retryDaily`).
 4. **Practice:** preset switch (Easy · Medium · Hard) replaces the subtitle; button **New board**. Win and loss cards offer **New board**.
-5. **How-to ("?"):** modal: strike digits until every row and column adds up to its target; striking a digit that belongs costs a life (3 per board); long-press or right-click marks a digit to keep, free; the number beside each line is its goal minus the digits marked to keep, and it turns into a check once only the right digits are left, and those digits lock. A small static 3×3 example, half solved. Opens automatically on the first visit (flag `sums-howto-seen`).
+5. **How-to ("?"):** modal: strike digits until every row and column adds up to its target; striking a digit that belongs costs a life (3 per board); long-press or right-click marks a digit to keep, free; the number beside each line is its goal minus the digits marked to keep, and it turns into a check once the wrong digits are struck and the right ones are all marked, and those digits lock. A small static 3×3 example, half solved. Opens automatically on the first visit (flag `sums-howto-seen`).
 6. **Dashboard card:** name "Sums", tagline, `sumsPreview()` SVG (a 4×4 grid whose targets show goal-minus-kept numbers or a green check, with a few struck and marked digits), daily status "Not started", "In progress · mm:ss", "Solved · mm:ss" (`doneWord: 'Solved'`), "Out of lives · attempt n" (`lostWord: 'Out of lives'`); attempts > 1 shown as in Tangle.
 
 `sums.html` copies the whole `<head>` of an existing page (description and `og:description` repeat the tagline, Open Graph/Twitter tags, icons, manifest, Umami). Play events and counted actions go through the shell's play tracker as in the other puzzles.
@@ -202,7 +203,7 @@ Header (shared): `puzzles · Sums`, Daily / Practice tabs, "?".
 - Tapping a solution digit loses a life and locks it; a second tap within 700 ms does nothing.
 - Three mistakes on the daily show "Out of lives"; **Try again** gives a fresh board with "Attempt 2".
 - Right-click marks a digit and a tap on it is ignored.
-- Marking a solution digit lowers its row's number by that digit; marking wrong digits until the number is negative shows red with a minus sign; a line whose marks make its goal shows `0` while a wrong digit is open; striking never changes the number; striking every wrong digit gives the check, whatever the marks are.
+- Marking a solution digit lowers its row's number by that digit; marking wrong digits until the number is negative shows red with a minus sign; a line whose marks make its goal shows `0` while a wrong digit is open; striking never changes the number; striking every wrong digit gives the check only once the right digits are all marked.
 - Reload mid-daily restores strikes, marks, locks and lives.
 - `home.spec.ts`: `sums-howto-seen` added to the `beforeEach`; `/sums.html` added to its page lists; the dashboard shows the Sums card and its status.
 

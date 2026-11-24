@@ -88,7 +88,7 @@ test('grid blocks selection and the touch callout inline', () => {
   expect((grid().style as unknown as Record<string, string>).webkitTouchCallout).toBe('none');
 });
 
-test('striking never changes the number; the check appears once only the right digits are left', () => {
+test('striking never changes the number; the check appears once only the right digits are left, circled', () => {
   const s = mount();
   // Row 0 keeps 1, 3, 5 (target 9) and has 2 and 4 to lose; column 1 (2, 7, 3, 8, 4) has target 15.
   expect(leftOf(0)).toBe('9');
@@ -100,6 +100,14 @@ test('striking never changes the number; the check appears once only the right d
   expect(leftOf(0)).toBe('9');
   expect(leftOf(SIZE + 1)).toBe('15');
   expect(strike(s, 3)).toBe('struck');
+  board.render();
+  expect(leftOf(0)).toBe('9');
+  expect(targetEl(0).classList.contains('is-done')).toBe(false);
+  toggleMark(s, 0);
+  toggleMark(s, 2);
+  board.render();
+  expect(leftOf(0)).toBe('5');
+  toggleMark(s, 4);
   board.render();
   expect(leftOf(0)).toBe('✓');
   expect(targetEl(0).classList.contains('is-done')).toBe(true);
@@ -149,14 +157,19 @@ test('zero is a plain 0, not a check, while a wrong digit is still open', () => 
   expect(targetEl(0).classList.contains('is-over')).toBe(false);
 });
 
-test('striking every wrong digit gives the check whatever the marks are', () => {
+test('striking every wrong digit gives no check while a right digit is still uncircled', () => {
   const s = mount();
   for (const i of [0, 1, 2, 3, 4]) toggleMark(s, i);
   strike(s, 1); // marked: ignored
   toggleMark(s, 1);
   toggleMark(s, 3);
+  toggleMark(s, 4);
   strike(s, 1);
   strike(s, 3);
+  board.render();
+  expect(leftOf(0)).toBe('5');
+  expect(targetEl(0).classList.contains('is-done')).toBe(false);
+  toggleMark(s, 4);
   board.render();
   expect(leftOf(0)).toBe('✓');
   expect(targetEl(0).classList.contains('is-done')).toBe(true);
@@ -178,12 +191,14 @@ test('a finished line shows its digits locked and lowers the crossing numbers', 
   const s = mount();
   // Row 0 keeps 1, 3, 5 and loses cells 1 and 3; column 0 has target 6 and holds that 1.
   toggleMark(s, 2);
+  toggleMark(s, 4);
   strike(s, 1);
+  strike(s, 3);
   board.render();
   expect(cellEl(0).dataset.state).toBe('open');
   expect(cellEl(2).dataset.state).toBe('marked');
   expect(leftOf(SIZE)).toBe('6');
-  strike(s, 3);
+  toggleMark(s, 0);
   board.render();
   for (const i of [0, 2, 4]) expect(cellEl(i).dataset.state).toBe('locked');
   expect(cellEl(0).getAttribute('aria-label')).toBe('Row 1, column 1, 1, kept');

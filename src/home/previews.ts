@@ -215,16 +215,16 @@ export const SUMS_PREVIEW = {
   digits: ['3925', '7146', '5382', '2693'],
   keep: ['1010', '0110', '1001', '0110'],
   struck: ['0,1', '0,3', '1,0', '3,0', '3,3'], // "row,col"
-  marked: ['1,2', '2,0'], // "row,col"; kept digits
+  marked: ['0,0', '0,2', '1,2', '2,0'], // "row,col"; kept digits
 };
 
-/** What each target shows, rows first then columns: a check once every wrong digit in the line is struck, else its goal minus the marked digits. */
+/** What each target shows, rows first then columns: a check once every wrong digit in the line is struck and every right one marked, else its goal minus the marked digits. */
 export function sumsPreviewTargets(): string[] {
   const { digits, keep, struck, marked } = SUMS_PREVIEW;
   const n = digits.length;
   const idx = Array.from({ length: n }, (_, i) => i);
   const line = (cells: [number, number][]) => {
-    if (cells.every(([r, c]) => keep[r][c] === '1' || struck.includes(`${r},${c}`))) return '✓';
+    if (cells.every(([r, c]) => (keep[r][c] === '1' ? marked : struck).includes(`${r},${c}`))) return '✓';
     const goal = cells.reduce((t, [r, c]) => t + (keep[r][c] === '1' ? Number(digits[r][c]) : 0), 0);
     const need = goal - cells.reduce((t, [r, c]) => t + (marked.includes(`${r},${c}`) ? Number(digits[r][c]) : 0), 0);
     return need < 0 ? `−${-need}` : String(need);
@@ -235,7 +235,7 @@ export function sumsPreviewTargets(): string[] {
   ];
 }
 
-/** Sums: a 4x4 grid of digits whose row and column targets show the goal minus the marked digits, or a check; five digits are struck and two are marked. */
+/** Sums: a 4x4 grid of digits whose row and column targets show the goal minus the marked digits, or a check; five digits are struck and four are marked, three of them locked in finished lines. */
 export function sumsPreview(): SVGSVGElement {
   const svg = frame();
   const o = 4, step = 11.5; // target column/row at index 0, digits at 1..4
@@ -260,7 +260,10 @@ export function sumsPreview(): SVGSVGElement {
       label(x, y, ch, 'rgba(238,240,247,.3)', 8);
       svg.append(s('line', { x1: x - 3.5, y1: y - 1.5, x2: x + 3.5, y2: y - 1.5, stroke: '#ef9f27', 'stroke-width': 1.3, 'stroke-linecap': 'round' }));
     } else {
-      if (marked.has(`${r},${c}`)) svg.append(s('circle', { cx: x, cy: y - 3, r: step / 2 - 1, fill: 'none', stroke: 'rgba(238,240,247,.6)', 'stroke-width': 1, 'stroke-dasharray': '1.6 1.2' }));
+      const locked = targets[r] === '✓' || targets[4 + c] === '✓';
+      if (marked.has(`${r},${c}`)) svg.append(s('circle', locked
+        ? { cx: x, cy: y - 3, r: step / 2 - 1, fill: 'none', stroke: '#5dcaa5', 'stroke-width': 1 }
+        : { cx: x, cy: y - 3, r: step / 2 - 1, fill: 'none', stroke: 'rgba(238,240,247,.6)', 'stroke-width': 1, 'stroke-dasharray': '1.6 1.2' }));
       label(x, y, ch, '#eef0f7', 8);
     }
   }));

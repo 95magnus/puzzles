@@ -51,15 +51,25 @@ export function remaining(s: GameState, line: number): number {
 }
 
 /**
- * Whether a digit is settled: a mistake, or a digit left in a finished line. Only wrong digits can be
- * struck, so a finished line holds exactly its solution. Derived from the cells, so saves don't store it.
+ * Whether a line is finished: every wrong digit in it is struck and every digit left is circled (marked
+ * or a mistake). Only wrong digits can be struck, so a finished line holds exactly its solution. Once
+ * the board is won every line counts as finished, circled or not.
+ */
+export function isDone(s: GameState, line: number): boolean {
+  if (remaining(s, line) !== 0) return false;
+  return s.status === 'won' || lineCells(s.puzzle.size)[line].every((i) => s.cells[i] !== 0);
+}
+
+/**
+ * Whether a digit is settled: a mistake, or a digit left in a finished line. Derived from the cells, so
+ * saves don't store it.
  */
 export function isLocked(s: GameState, cell: number): boolean {
   const c = s.cells[cell];
   if (c === 3) return true;
   if (c === 1) return false;
   const n = s.puzzle.size;
-  return remaining(s, Math.floor(cell / n)) === 0 || remaining(s, n + (cell % n)) === 0;
+  return isDone(s, Math.floor(cell / n)) || isDone(s, n + (cell % n));
 }
 
 /** The line's target minus its kept digits (marked or locked). Below 0 means too many are kept. */

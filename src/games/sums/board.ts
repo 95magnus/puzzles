@@ -1,4 +1,4 @@
-import { isLocked, need, remaining } from './game';
+import { isDone, isLocked, need } from './game';
 import type { Cell, GameState, Puzzle } from './types';
 import { cellFromPoint } from '../../ui/grid';
 import { PANEL_PAD, PAGE_CHROME, fitCell, reducedMotion, watchSize } from '../../ui/fit';
@@ -83,7 +83,7 @@ function paint(b: Built, s: GameState, bad: number): void {
   }
   for (let l = 0; l < 2 * size; l++) {
     const t = b.targets[l];
-    const done = remaining(s, l) === 0;
+    const done = isDone(s, l);
     const n = need(s, l);
     const over = !done && n < 0;
     t.classList.toggle('is-done', done);

@@ -132,7 +132,7 @@ test('zero is shown as 0 while a wrong digit is open, and striking never changes
   await expect(num(page, 0)).toHaveText('✓');
 });
 
-test('striking every wrong digit in a row gives a check whatever the marks are', async ({ page }) => {
+test('striking every wrong digit in a row gives a check only once its right digits are marked', async ({ page }) => {
   const p = practice();
   await page.goto(PRACTICE_URL);
   const row = lineCells(EASY)[0];
@@ -143,9 +143,13 @@ test('striking every wrong digit in a row gives a check whatever the marks are',
   for (const i of wrong) {
     await cell(page, i).click();
   }
+  expect(before).not.toBe('✓');
+  if (keep.length > 1) {
+    await expect(target(page, 0)).not.toHaveClass(/is-done/);
+    for (const i of keep.slice(1)) await cell(page, i).click({ button: 'right' });
+  }
   await expect(target(page, 0)).toHaveClass(/is-done/);
   await expect(num(page, 0)).toHaveText('✓');
-  expect(before).not.toBe('✓');
 });
 
 test('daily survives reload', async ({ page }) => {
