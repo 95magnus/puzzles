@@ -3,9 +3,10 @@ import { analyze } from './solver';
 import { DIRS, type Arrow, type Dir, type Level, type LevelSpec, type PresetId } from './types';
 
 export const PRESETS: Record<PresetId, LevelSpec & { label: string }> = {
-  medium: { cols: 30, rows: 30, maxLen: 12, blockBias: 1, label: 'Medium' },
-  hard: { cols: 40, rows: 40, maxLen: 14, blockBias: 4, label: 'Hard' },
-  huge: { cols: 50, rows: 50, maxLen: 16, blockBias: 4, label: 'Huge' },
+  medium: { cols: 20, rows: 20, maxLen: 10, blockBias: 1, label: 'Medium' },
+  // Hard (the daily) fits a phone: 24 cells at the board's 12 px minimum fit a 360 px-wide screen.
+  hard: { cols: 24, rows: 24, maxLen: 10, blockBias: 4, label: 'Hard' },
+  huge: { cols: 32, rows: 32, maxLen: 12, blockBias: 4, label: 'Huge' },
 };
 
 export const DAILY_PRESET: PresetId = 'hard';

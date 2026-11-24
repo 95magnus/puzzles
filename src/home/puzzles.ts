@@ -69,7 +69,6 @@ export const PUZZLES: readonly PuzzleEntry[] = ([
     tagline: "Tap arrows out of the knot. Don't crash.",
     doneWord: 'Cleared',
     lostWord: 'Out of lives',
-    bestOnComputer: true,
     preview: tanglePreview,
     dailyStatus(date) {
       const save = loadTangleDaily(date);

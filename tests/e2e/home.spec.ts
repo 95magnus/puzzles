@@ -159,10 +159,8 @@ test('headers match across games', async ({ page }) => {
 test('phones see which puzzles are best on a computer', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
-  for (const id of ['mines', 'tangle']) {
-    await expect(page.locator(`.puzzle-card[data-id="${id}"]`).getByText('Best played on a computer')).toBeVisible();
-  }
-  for (const id of ['flow', 'queens', 'patches', 'balanced', 'bridges', 'loop', 'sums']) {
+  await expect(page.locator('.puzzle-card[data-id="mines"]').getByText('Best played on a computer')).toBeVisible();
+  for (const id of ['flow', 'tangle', 'queens', 'patches', 'balanced', 'bridges', 'loop', 'sums']) {
     await expect(page.locator(`.puzzle-card[data-id="${id}"]`).getByText('Best played on a computer')).toHaveCount(0);
   }
 });
@@ -199,7 +197,7 @@ test.describe('on a phone', () => {
       cards.map(async c => ({ id: await c.getAttribute('data-id'), y: (await c.boundingBox())!.y })),
     );
     const order = rows.sort((a, b) => a.y - b.y).map(r => r.id);
-    expect(order.slice(-2)).toEqual(['mines', 'tangle']);
+    expect(order.at(-1)).toBe('mines');
   });
 });
 

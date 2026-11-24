@@ -62,9 +62,9 @@ function shapeErrors(l: Level): string[] {
 
 test('presets match spec', () => {
   expect(PRESETS).toEqual({
-    medium: { cols: 30, rows: 30, maxLen: 12, blockBias: 1, label: 'Medium' },
-    hard: { cols: 40, rows: 40, maxLen: 14, blockBias: 4, label: 'Hard' },
-    huge: { cols: 50, rows: 50, maxLen: 16, blockBias: 4, label: 'Huge' },
+    medium: { cols: 20, rows: 20, maxLen: 10, blockBias: 1, label: 'Medium' },
+    hard: { cols: 24, rows: 24, maxLen: 10, blockBias: 4, label: 'Hard' },
+    huge: { cols: 32, rows: 32, maxLen: 12, blockBias: 4, label: 'Huge' },
   });
   expect(DAILY_PRESET).toBe('hard');
 });
@@ -105,7 +105,7 @@ test('always solvable', () => {
   for (const seed of HUGE_SEEDS) expect(analyze(level('huge', seed))).not.toBeNull();
 });
 
-test('dense: fill ≥ 95 % for hard', () => {
+test('dense: fill ≥ 95 % for hard and huge', () => {
   for (const seed of SEEDS) expect(fillRatio(level('hard', seed))).toBeGreaterThanOrEqual(0.95);
   for (const seed of HUGE_SEEDS) expect(fillRatio(level('huge', seed))).toBeGreaterThanOrEqual(0.95);
 });
@@ -113,7 +113,7 @@ test('dense: fill ≥ 95 % for hard', () => {
 test('hard is hard: ≤ 20 % of arrows free at the start', () => {
   for (const seed of SEEDS) {
     const l = level('hard', seed);
-    expect(analyze(l)!.initiallyFree / l.arrows.length).toBeLessThanOrEqual(0.2);
+    expect(analyze(l)!.initiallyFree / l.arrows.length, `seed ${seed}`).toBeLessThanOrEqual(0.2);
   }
 });
 

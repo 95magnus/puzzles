@@ -42,7 +42,7 @@ test.describe('best-on-a-computer note', () => {
   test.describe('on a phone', () => {
     test.use({ viewport: { width: 375, height: 667 } });
 
-    for (const game of ['mines', 'tangle']) {
+    for (const game of ['mines']) {
       test(`${game} shows it until dismissed`, async ({ page }) => {
         await page.goto(`/${game}.html#/`);
         await expect(note(page)).toBeVisible();
@@ -54,7 +54,7 @@ test.describe('best-on-a-computer note', () => {
       });
     }
 
-    for (const game of ['queens', 'patches', 'balanced', 'bridges', 'loop', 'sums']) {
+    for (const game of ['tangle', 'queens', 'patches', 'balanced', 'bridges', 'loop', 'sums']) {
       test(`${game} fits, so it has none`, async ({ page }) => {
         await page.goto(`/${game}.html#/`);
         await expect(page.locator('.shell-game')).toBeVisible();

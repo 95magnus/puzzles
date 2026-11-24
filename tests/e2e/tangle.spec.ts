@@ -98,3 +98,18 @@ test('reload mid-daily restores progress', async ({ page }) => {
   await expect(page.locator('.tangle-left')).toHaveText(expected);
   await expect(page.locator('.tangle-arrow')).toHaveCount(level.arrows.length - 2);
 });
+
+test.describe('phone viewport', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test('the daily fits without horizontal scroll and shows no best-on-a-computer note', async ({ page }) => {
+    const level = await openDaily(page);
+    await expect(page.locator('.tangle-arrow')).toHaveCount(level.arrows.length);
+    const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(fits).toBe(true);
+    const box = (await page.locator('svg.tangle-svg').boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+    await expect(page.locator('.puzzle-phone-note')).toHaveCount(0);
+  });
+});

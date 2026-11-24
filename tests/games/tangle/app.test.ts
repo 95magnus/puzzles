@@ -96,7 +96,7 @@ test('parseTangleRoute', () => {
 test('daily shows number, size and arrow count', () => {
   mount('#/');
   const n = dailyLevel().arrows.length;
-  expect(text('.tangle-sub')).toBe(`#2 · Wed Oct 21 · 40×40 · ${n} arrows`);
+  expect(text('.tangle-sub')).toBe(`#2 · Wed Oct 21 · 24×24 · ${n} arrows`);
   expect(text('.tangle-left')).toBe(String(n));
   expect(text('.tangle-lives')).toBe('♥♥♥');
   expect(root.querySelector('.tangle-lives')!.getAttribute('aria-label')).toBe('3 of 3 lives left');

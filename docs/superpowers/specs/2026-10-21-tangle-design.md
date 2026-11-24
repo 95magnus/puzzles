@@ -92,11 +92,11 @@ type TapResult =
 
 | Preset | Grid | maxLen | blockBias | Approx. arrows |
 |---|---|---|---|---|
-| `medium` | 30×30 | 12 | 1 | ~150 |
-| `hard` (default, daily) | 40×40 | 14 | 4 | ~325 |
-| `huge` | 50×50 | 16 | 4 | ~530 |
+| `medium` | 20×20 | 10 | 1 | ~60 |
+| `hard` (default, daily) | 24×24 | 10 | 4 | ~85 |
+| `huge` | 32×32 | 12 | 4 | ~140 |
 
-Daily seed: `seedFromString('tangle-daily:' + isoDate)`, preset `hard`.
+Daily seed: `seedFromString('tangle-daily:' + isoDate)`, preset `hard`, which fits a phone: 24 cells at the board's 12 px minimum fit a 360 px-wide screen.
 
 **Phase 1 — reverse construction.** Repeat until K consecutive candidates fail (K ≈ 30·cols):
 1. Pick a seeded random empty head cell `h`, then try the four directions in seeded order. A direction is open when no cell of `h`'s exit line is occupied (by an earlier arrow) and the neck cell (behind `h`, opposite `d`) is in bounds and empty. Take the first open direction that doesn't put `h` beside a head facing the same way; if every open direction does, take one anyway with chance 0.25, else reject. This keeps rows of same-facing arrows rare.
