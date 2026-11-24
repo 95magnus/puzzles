@@ -99,18 +99,20 @@ type TapResult =
 Daily seed: `seedFromString('tangle-daily:' + isoDate)`, preset `hard`.
 
 **Phase 1 — reverse construction.** Repeat until K consecutive candidates fail (K ≈ 30·cols):
-1. Pick a seeded random empty head cell `h` and direction `d`. Reject if any cell of `h`'s exit line is occupied (by an earlier arrow), or if the neck cell (behind `h`, opposite `d`) is out of bounds or occupied.
-2. Grow the body from the neck by a seeded random walk into empty cells, never into the arrow's own exit line, up to a random length in `[3, maxLen]`; straight steps are slightly favoured so arrows read as long strands.
+1. Pick a seeded random empty head cell `h`, then try the four directions in seeded order. A direction is open when no cell of `h`'s exit line is occupied (by an earlier arrow) and the neck cell (behind `h`, opposite `d`) is in bounds and empty. Take the first open direction that doesn't put `h` beside a head facing the same way; if every open direction does, take one anyway with chance 0.25, else reject. This keeps rows of same-facing arrows rare.
+2. Grow the body from the neck by a seeded random walk into empty cells, never into the arrow's own exit line, up to a random length in `[5, maxLen]`. Where it can turn, the walk goes straight with chance 0.3; no straight run is longer than 4 cells (head and neck included), so a body that can't turn there ends. A body boxed in below 4 cells is rejected.
 3. **Difficulty bias:** draw `blockBias` candidates (see table) and keep the one whose cells cross the most exit lines of earlier arrows (ties → first drawn). This lengthens blocking chains.
 4. Commit the arrow. Colour = seeded pick from the 9-colour palette, re-drawn once if it equals the colour of an adjacent arrow.
 
 Every arrow's exit line was clear of all earlier arrows (and of its own body) when it was placed; only later arrows can block it. So removing arrows in reverse placement order always works.
 
 **Phase 2 — gap fill.** Up to 6 passes over the remaining empty cells, in seeded order. For each empty cell `c`:
-- (a) if `c` is orthogonally adjacent to some arrow's **tail**, and `c` is not in that arrow's own exit line, tentatively prepend `c` to that arrow;
-- (b) otherwise, with an empty neighbour `n`, tentatively add a 2-cell arrow on `c`+`n` pointing along the pair (either way round);
+- (a) if `c` is orthogonally adjacent to some arrow's **tail**, `c` is not in that arrow's own exit line, the arrow is shorter than `maxLen` and the new tail doesn't make a straight run over 4 cells, tentatively prepend `c` to that arrow;
+- (b) otherwise, with an empty neighbour `n`, tentatively add a 2-cell arrow on `c`+`n` pointing along the pair (either way round; a head beside a same-facing head is tried only with chance 0.25);
 - keep the change only if `solver.analyze` still returns a solution (blocking graph acyclic); otherwise undo.
 Stop when a pass changes nothing. Remaining isolated single cells stay empty.
+
+**Phase 3 — merge short arrows.** Up to 3 passes over the arrows of length ≤ 3, in seeded order. Each tries, in seeded order, to join with a neighbour end to tail: either it becomes the body behind a neighbour's tail, or a neighbour (from either end) becomes the body behind its own tail. The keeper's head and direction stay. A merge is skipped if the result is longer than `maxLen`, has a straight run over 4 cells or puts the absorbed cells on the keeper's exit line, and kept only if `analyze` still succeeds. The merged arrow re-draws its colour as in phase 1.
 
 **Quality gate.** After generation, `analyze` must succeed (always, by construction). For `hard`/`huge`: if fill < 95 % or more than 20 % of arrows are free at the start, regenerate with the next sub-seed (`seed + 1`, …, at most 8 tries, then accept the best). Deterministic, so the daily is identical everywhere.
 

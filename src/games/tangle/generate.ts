@@ -17,7 +17,18 @@ const TRIES = 8;
 const MIN_FILL = 0.95;
 const MAX_FREE = 0.2;
 const GAP_PASSES = 6;
-const STRAIGHT = 0.4;
+/** Chance a body keeps going straight when it could also turn. */
+const STRAIGHT = 0.3;
+/** Longest straight run of cells in a body, head and neck included. */
+const MAX_RUN = 4;
+/** Shortest drawn length, and the shortest body phase 1 keeps when one gets boxed in early. */
+const MIN_DRAW = 5;
+const MIN_KEEP = 4;
+/** Chance to accept a head beside a same-facing head when no other direction is free. */
+const PARALLEL_OK = 0.25;
+/** Arrows this short or shorter get merged into a neighbour after gap fill, where the solver allows it. */
+const SHORT = 3;
+const MERGE_PASSES = 3;
 
 export function tangleDailySeed(isoDate: string): number {
   return seedFromString('tangle-daily:' + isoDate);
@@ -73,6 +84,17 @@ function onLine(cols: number, head: number, dir: Dir, cell: number): boolean {
     default:
       return r === hr && c < hc;
   }
+}
+
+/** Longest run of cells in a straight line along a body. */
+function longestRun(cells: number[]): number {
+  let best = Math.min(cells.length, 2);
+  let run = 2;
+  for (let i = 2; i < cells.length; i++) {
+    run = cells[i] - cells[i - 1] === cells[i - 1] - cells[i - 2] ? run + 1 : 2;
+    best = Math.max(best, run);
+  }
+  return best;
 }
 
 function attempt(spec: LevelSpec, rng: Rng): Level {
@@ -135,30 +157,53 @@ function attempt(spec: LevelSpec, rng: Rng): Level {
     return i;
   };
 
+  /** Whether a head at `head` facing `dir` would sit beside another head facing the same way. */
+  const parallel = (head: number, dir: Dir): boolean =>
+    [(dir + 1) % 4, (dir + 3) % 4].some((d) => {
+      const nb = neighbour(head, d);
+      const j = nb >= 0 ? occ[nb] : -1;
+      return j >= 0 && arrows[j].dir === dir && arrows[j].cells[arrows[j].cells.length - 1] === nb;
+    });
+
+  /** A head facing a free direction, preferring one that doesn't line up with a neighbour's. */
+  const pickDir = (head: number): Dir | null => {
+    let fallback: Dir | null = null;
+    for (const dir of shuffle(rng, [0, 1, 2, 3] as Dir[])) {
+      const neck = neighbour(head, (dir + 2) % 4);
+      if (neck < 0 || occ[neck] >= 0 || lineOf(head, dir).some((cell) => occ[cell] >= 0)) continue;
+      if (!parallel(head, dir)) return dir;
+      fallback ??= dir;
+    }
+    return fallback !== null && rng() < PARALLEL_OK ? fallback : null;
+  };
+
   const drawCandidate = (): { cells: number[]; dir: Dir } | null => {
     const head = empty[randInt(rng, empty.length)];
-    const dir = randInt(rng, 4) as Dir;
+    const dir = pickDir(head);
+    if (dir === null) return null;
     const line = lineOf(head, dir);
-    for (const cell of line) if (occ[cell] >= 0) return null;
-    const neck = neighbour(head, (dir + 2) % 4);
-    if (neck < 0 || occ[neck] >= 0) return null;
-    const len = 3 + randInt(rng, maxLen - 2);
-    const body = [head, neck];
+    const len = MIN_DRAW + randInt(rng, maxLen - MIN_DRAW + 1);
+    const body = [head, neighbour(head, (dir + 2) % 4)];
     let step = (dir + 2) % 4;
+    let run = 2;
     while (body.length < len) {
       const tip = body[body.length - 1];
       const options: number[] = [];
-      let straight = false;
       for (let d = 0; d < 4; d++) {
         const nb = neighbour(tip, d);
         if (nb < 0 || occ[nb] >= 0 || body.includes(nb) || line.includes(nb)) continue;
         options.push(d);
-        if (d === step) straight = true;
       }
-      if (options.length === 0) break;
-      if (!(straight && rng() < STRAIGHT)) step = options[randInt(rng, options.length)];
+      // A straight run stops at MAX_RUN cells: the body turns, or ends if it can't.
+      const turns = options.filter((d) => d !== step);
+      const straight = options.length > turns.length && run < MAX_RUN;
+      if (!straight && turns.length === 0) break;
+      const next = straight && (turns.length === 0 || rng() < STRAIGHT) ? step : turns[randInt(rng, turns.length)];
+      run = next === step ? run + 1 : 2;
+      step = next;
       body.push(neighbour(tip, step));
     }
+    if (body.length < MIN_KEEP) return null;
     return { cells: body.reverse(), dir };
   };
 
@@ -210,7 +255,62 @@ function attempt(spec: LevelSpec, rng: Rng): Level {
     }
     if (!changed) break;
   }
+
+  // Phase 3: merge short arrows into a neighbour, end to tail, so the board has fewer stubs.
+  // The keeper's head and exit line don't move, but it now blocks what the absorbed arrow did,
+  // so every merge is solver-checked.
+  const dead = new Set<Arrow>();
+  for (let pass = 0; pass < MERGE_PASSES; pass++) {
+    let changed = false;
+    for (const s of shuffle(rng, arrows.filter((a) => a.cells.length <= SHORT))) {
+      if (!dead.has(s) && s.cells.length <= SHORT && merge(s)) changed = true;
+    }
+    if (!changed) break;
+  }
   return level;
+
+  /** Merges `s` with a neighbour, either way round; true when one merge passed the solver. */
+  function merge(s: Arrow): boolean {
+    const options: [keeper: Arrow, absorbed: Arrow, body: number[]][] = [];
+    const at = (cell: number) => (cell >= 0 && occ[cell] >= 0 ? arrows[occ[cell]] : null);
+    /** `b`'s cells ordered to end at `end`, or null when `end` isn't one of its ends. */
+    const toward = (b: Arrow, end: number) =>
+      b.cells[b.cells.length - 1] === end ? b.cells : b.cells[0] === end ? [...b.cells].reverse() : null;
+    for (const end of [s.cells[0], s.cells[s.cells.length - 1]]) {
+      for (let d = 0; d < 4; d++) {
+        const a = at(neighbour(end, d));
+        if (a && a !== s && a.cells[0] === neighbour(end, d)) options.push([a, s, toward(s, end)!]);
+      }
+    }
+    for (let d = 0; d < 4; d++) {
+      const nb = neighbour(s.cells[0], d);
+      const b = at(nb);
+      const body = b && b !== s ? toward(b, nb) : null;
+      if (b && body) options.push([s, b, body]);
+    }
+    for (const [keeper, absorbed, body] of shuffle(rng, options)) {
+      const cells = body.concat(keeper.cells);
+      const head = cells[cells.length - 1];
+      if (cells.length > maxLen || longestRun(cells) > MAX_RUN) continue;
+      if (body.some((cell) => onLine(cols, head, keeper.dir, cell))) continue;
+      const old = keeper.cells;
+      const k = arrows.indexOf(absorbed);
+      keeper.cells = cells;
+      arrows.splice(k, 1);
+      if (analyze(level)) {
+        dead.add(absorbed);
+        occ.fill(-1);
+        arrows.forEach((a, i) => {
+          for (const cell of a.cells) occ[cell] = i;
+        });
+        keeper.color = pickColor(cells, arrows.indexOf(keeper));
+        return true;
+      }
+      keeper.cells = old;
+      arrows.splice(k, 0, absorbed);
+    }
+    return false;
+  }
 
   function extendTail(c: number): boolean {
     for (let d = 0; d < 4; d++) {
@@ -220,6 +320,7 @@ function attempt(spec: LevelSpec, rng: Rng): Level {
       if (j < 0) continue;
       const a = arrows[j];
       if (a.cells[0] !== nb || onLine(cols, a.cells[a.cells.length - 1], a.dir, c)) continue;
+      if (a.cells.length >= maxLen || longestRun([c, ...a.cells.slice(0, MAX_RUN)]) > MAX_RUN) continue;
       a.cells.unshift(c);
       occ[c] = j;
       if (lines[c].length === 0 || analyze(level)) {
@@ -241,6 +342,7 @@ function attempt(spec: LevelSpec, rng: Rng): Level {
         [c, nb, d],
         [nb, c, (d + 2) % 4],
       ] as [number, number, Dir][]) {
+        if (parallel(head, dir) && rng() >= PARALLEL_OK) continue;
         const i = arrows.length;
         const line = lineOf(head, dir);
         const safe =
