@@ -14,6 +14,17 @@ test('sorts paths and drops sw.js and og.png', async () => {
   expect((await precacheManifest(files())).paths).toEqual(['assets/a.js', 'flow.html', 'index.html']);
 });
 
+test('records the size in bytes of every precached file', async () => {
+  const withBinary: BuildFile[] = [...files(), { name: 'assets/inter.woff2', content: new Uint8Array([0, 1, 2, 3]) }, { name: 'x.html', content: '×' }];
+  expect((await precacheManifest(withBinary)).sizes).toEqual({
+    'assets/a.js': 15,
+    'assets/inter.woff2': 4,
+    'flow.html': 17,
+    'index.html': 17,
+    'x.html': 2,
+  });
+});
+
 test('version is 12 hex chars', async () => {
   expect(await version(files())).toMatch(/^[0-9a-f]{12}$/);
 });

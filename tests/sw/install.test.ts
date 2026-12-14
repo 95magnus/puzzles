@@ -11,7 +11,7 @@ function fakeCache() {
 test('fetches with a version query that skips the HTTP cache, and stores under the clean URL', async () => {
   const { stored, cache } = fakeCache();
   const fetched: Request[] = [];
-  await fillCache(cache, ['index.html', 'assets/a.js'], scope, 'abc123', async (req) => {
+  await fillCache(cache, { 'index.html': 2, 'assets/a.js': 2 }, scope, 'abc123', async (req) => {
     fetched.push(req);
     return new Response('ok');
   });
@@ -22,7 +22,7 @@ test('fetches with a version query that skips the HTTP cache, and stores under t
 
 test('stores nothing when any file fails', async () => {
   const { stored, cache } = fakeCache();
-  const run = fillCache(cache, ['index.html', 'flow.html'], scope, 'v', async (req) =>
+  const run = fillCache(cache, { 'index.html': 2, 'flow.html': 2 }, scope, 'v', async (req) =>
     req.url.includes('flow') ? new Response('missing', { status: 404 }) : new Response('ok'),
   );
   await expect(run).rejects.toThrow('flow.html');
@@ -33,6 +33,29 @@ test('refuses redirected responses', async () => {
   const { stored, cache } = fakeCache();
   const redirected = new Response('ok');
   Object.defineProperty(redirected, 'redirected', { value: true });
-  await expect(fillCache(cache, ['index.html'], scope, 'v', async () => redirected)).rejects.toThrow('index.html');
+  await expect(fillCache(cache, { 'index.html': 2 }, scope, 'v', async () => redirected)).rejects.toThrow('index.html');
   expect(stored.size).toBe(0);
+});
+
+// A broken GitHub Pages deploy once served files as 200 OK with an empty body; caching those
+// would keep the site broken for every visitor until the next service worker.
+test('refuses an empty body and stores nothing', async () => {
+  const { stored, cache } = fakeCache();
+  const run = fillCache(cache, { 'index.html': 2, 'assets/a.js': 15 }, scope, 'v', async (req) =>
+    new Response(req.url.includes('a.js') ? '' : 'ok'),
+  );
+  await expect(run).rejects.toThrow('assets/a.js');
+  expect(stored.size).toBe(0);
+});
+
+test('refuses a truncated body', async () => {
+  const { stored, cache } = fakeCache();
+  await expect(fillCache(cache, { 'index.html': 17 }, scope, 'v', async () => new Response('<html>'))).rejects.toThrow('index.html');
+  expect(stored.size).toBe(0);
+});
+
+test('counts bytes, not characters, and stores a readable body', async () => {
+  const { stored, cache } = fakeCache();
+  await fillCache(cache, { 'index.html': 3 }, scope, 'v', async () => new Response('×x'));
+  expect(await stored.get(`${scope}index.html`)!.text()).toBe('×x');
 });

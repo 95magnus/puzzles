@@ -7,11 +7,13 @@ import { fillCache } from './install';
 import { cachedOrNetwork } from './respond';
 import { cacheKey } from './routes';
 
-declare const __PRECACHE__: string[];
+declare const __PRECACHE__: Record<string, number>;
 declare const __VERSION__: string;
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
-const PRECACHE: readonly string[] = __PRECACHE__;
+/** Each precached path, and its size in bytes in the build. */
+const SIZES: Readonly<Record<string, number>> = __PRECACHE__;
+const PRECACHE: readonly string[] = Object.keys(SIZES);
 const CACHE = 'puzzles-' + __VERSION__;
 const PREFIX = 'puzzles-';
 
@@ -20,7 +22,7 @@ sw.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => fillCache(cache, PRECACHE, sw.registration.scope, __VERSION__, (req) => fetch(req)))
+      .then((cache) => fillCache(cache, SIZES, sw.registration.scope, __VERSION__, (req) => fetch(req)))
       .then(() => sw.skipWaiting()),
   );
 });

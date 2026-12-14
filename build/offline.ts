@@ -7,11 +7,12 @@ export type BuildFile = { name: string; content: string | Uint8Array };
 const EXCLUDED = new Set(['sw.js', 'og.png']);
 
 /**
- * The paths sw.js precaches, sorted, and a version that changes whenever any of them changes
+ * The paths sw.js precaches, sorted, their sizes in bytes (so a file a broken deploy serves empty or
+ * cut short fails the install), and a version that changes whenever any of them changes
  * (name or content) or the service worker's own code does, so every deploy that changes the site
  * installs a new service worker with a fresh cache.
  */
-export async function precacheManifest(files: BuildFile[], workerCode = ''): Promise<{ paths: string[]; version: string }> {
+export async function precacheManifest(files: BuildFile[], workerCode = ''): Promise<{ paths: string[]; sizes: Record<string, number>; version: string }> {
   const kept = files.filter((f) => !EXCLUDED.has(f.name)).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const encoder = new TextEncoder();
   const parts = [
@@ -26,7 +27,8 @@ export async function precacheManifest(files: BuildFile[], workerCode = ''): Pro
   }
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', all));
   const version = [...digest.slice(0, 6)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  return { paths: kept.map((f) => f.name), version };
+  const sizes = Object.fromEntries(kept.map((f) => [f.name, typeof f.content === 'string' ? encoder.encode(f.content).length : f.content.length]));
+  return { paths: kept.map((f) => f.name), sizes, version };
 }
 
 /**
@@ -68,11 +70,11 @@ export function offline(): Plugin {
         }
       };
       if (publicDir) await walk(publicDir, '');
-      const { paths, version } = await precacheManifest(files, chunk.code);
+      const { sizes, version } = await precacheManifest(files, chunk.code);
       if (!chunk.code.includes('__PRECACHE__') || !chunk.code.includes('__VERSION__')) {
         this.error('sw.js lost its __PRECACHE__/__VERSION__ placeholders');
       }
-      chunk.code = chunk.code.replaceAll('__PRECACHE__', JSON.stringify(paths)).replaceAll('__VERSION__', JSON.stringify(version));
+      chunk.code = chunk.code.replaceAll('__PRECACHE__', JSON.stringify(sizes)).replaceAll('__VERSION__', JSON.stringify(version));
     },
     transformIndexHtml() {
       return [{ tag: 'script', injectTo: 'head', children: REGISTER_SCRIPT }];
