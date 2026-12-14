@@ -13,7 +13,7 @@ Tagline: *Fill the grid with dots and rings.*
 
 **In scope (v1)**
 - **Daily mode:** one 8×8 board per UTC day, identical for every player. No lives; a daily is either in progress or solved.
-- **Practice mode:** unlimited random boards; presets **Small** 6×6, **Medium** 8×8 (default, same as daily), **Large** 10×10.
+- **Practice mode:** unlimited random boards; presets 6×6, 8×8 (default, same as daily) and 10×10, labelled by board size.
 - Tap a non-given cell to cycle empty → ● → ○ → empty. Right-click places a ○ (right-clicking a ○ empties it). **Undo** and **Clear** buttons.
 - Rule breaks are shown live (three in a row, unbalanced line, broken edge clue). The board is never compared with the solution.
 - Separate page `tango.html`, sharing core modules, the site header, theme and dashboard with Flow, Mines, Tangle, Queens and Patches. Static site, no backend.
@@ -141,7 +141,7 @@ Header (shared): `puzzles · Tango`, Daily / Practice tabs, "?".
 
 1. **Daily (playing):** subtitle `#N · Dot Oct 25 · 8×8`; board; HUD below: filled `F/N²`, timer mm:ss; buttons **Undo** and **Clear**.
 2. **Daily (solved):** board stays visible; card "Balanced ●○", time, "Next daily in hh:mm:ss", primary **Play practice**.
-3. **Practice:** preset switch (Small · Medium · Large) replaces the subtitle; buttons **Undo**, **Clear**, **New board** (primary). Win card offers **New board**.
+3. **Practice:** preset switch (6×6 · 8×8 · 10×10) replaces the subtitle; buttons **Undo**, **Clear**, **New board** (primary). Win card offers **New board**.
 4. **How-to ("?"):** modal: fill every cell with ● or ○; each row and column has the same number of each; no more than two of a kind next to each other; `=` means same, `×` means different; tap to cycle, right-click for a ○. A small static solved 4×4 illustration with one `=` and one `×`. Opens automatically on the first visit.
 5. **Dashboard card:** name, tagline, `tangoPreview()` SVG (a tiny part-filled 4×4 board with dots, rings and two edge badges), daily status: "Not started", "In progress · mm:ss", "Solved · mm:ss".
 

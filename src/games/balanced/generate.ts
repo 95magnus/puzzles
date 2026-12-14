@@ -5,9 +5,9 @@ import type { Edge, PresetId, Puzzle, Sym } from './types';
 type Params = { edgeDensity: number; minGivens: number };
 
 export const PRESETS: Record<PresetId, { size: number; label: string } & Params> = {
-  small: { size: 6, label: 'Small', edgeDensity: 0.35, minGivens: 9 },
-  medium: { size: 8, label: 'Medium', edgeDensity: 0.35, minGivens: 13 },
-  large: { size: 10, label: 'Large', edgeDensity: 0.35, minGivens: 18 },
+  small: { size: 6, label: '6×6', edgeDensity: 0.35, minGivens: 9 },
+  medium: { size: 8, label: '8×8', edgeDensity: 0.35, minGivens: 13 },
+  large: { size: 10, label: '10×10', edgeDensity: 0.35, minGivens: 18 },
 };
 
 export const DAILY_PRESET: PresetId = 'medium';

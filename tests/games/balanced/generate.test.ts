@@ -12,9 +12,9 @@ const BOARDS = IDS.flatMap((id) => SEEDS.map((seed) => ({ id, seed, p: generateP
 
 test('presets match spec', () => {
   expect(PRESETS).toEqual({
-    small: { size: 6, label: 'Small', edgeDensity: 0.35, minGivens: 9 },
-    medium: { size: 8, label: 'Medium', edgeDensity: 0.35, minGivens: 13 },
-    large: { size: 10, label: 'Large', edgeDensity: 0.35, minGivens: 18 },
+    small: { size: 6, label: '6×6', edgeDensity: 0.35, minGivens: 9 },
+    medium: { size: 8, label: '8×8', edgeDensity: 0.35, minGivens: 13 },
+    large: { size: 10, label: '10×10', edgeDensity: 0.35, minGivens: 18 },
   });
   expect(DAILY_PRESET).toBe('medium');
 });
